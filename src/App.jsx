@@ -536,23 +536,30 @@ const CharacterCard = ({ char, templates, factions }) => {
   )
 };
 
-const FactionCard = ({ faction, allCharacters }) => (
-  <div className="p-6 h-full bg-neutral-900 rounded-2xl border border-neutral-800 hover:border-orange-500/50 transition-all group relative overflow-hidden flex flex-col">
-    <div className="absolute -right-4 -bottom-4 text-orange-500/5 group-hover:text-orange-500/10 group-hover:scale-110 transition-all duration-500 pointer-events-none"><Flag size={100} /></div>
-    <div className="relative z-10 flex flex-col h-full">
-      <h3 className="font-fantasy text-xl font-bold text-white mb-2 group-hover:text-orange-400 transition-colors">{faction.name}</h3>
-      <div className="flex gap-2 mb-4 flex-wrap">
-        <span className="text-xs font-medium px-2 py-1 bg-neutral-950 text-neutral-400 border border-neutral-800 rounded-md inline-block">{faction.type || 'Organisation'}</span>
-        {faction.status && <span className="text-xs font-medium px-2 py-1 bg-neutral-800 text-neutral-300 rounded-md inline-block">{faction.status}</span>}
-      </div>
-      <p className="text-sm text-neutral-400 line-clamp-2 mb-6">{faction.description}</p>
-      <div className="text-xs text-neutral-500 flex items-center justify-between mt-auto pt-4 border-t border-neutral-800">
-        <span className="flex items-center gap-2"><Users size={14}/> {allCharacters.filter(c => c.factionId === faction.id).length} membres</span>
-        {faction.influence && <span className="font-bold text-orange-500">Inf: {faction.influence}/5</span>}
+const FactionCard = ({ faction, allCharacters }) => {
+  const namedMembersCount = allCharacters.filter(c => c.factionId === faction.id).length;
+  
+  return (
+    <div className="p-6 h-full bg-neutral-900 rounded-2xl border border-neutral-800 hover:border-orange-500/50 transition-all group relative overflow-hidden flex flex-col">
+      <div className="absolute -right-4 -bottom-4 text-orange-500/5 group-hover:text-orange-500/10 group-hover:scale-110 transition-all duration-500 pointer-events-none"><Flag size={100} /></div>
+      <div className="relative z-10 flex flex-col h-full">
+        <h3 className="font-fantasy text-xl font-bold text-white mb-2 group-hover:text-orange-400 transition-colors">{faction.name}</h3>
+        <div className="flex gap-2 mb-4 flex-wrap">
+          <span className="text-xs font-medium px-2 py-1 bg-neutral-950 text-neutral-400 border border-neutral-800 rounded-md inline-block">{faction.type || 'Organisation'}</span>
+          {faction.status && <span className="text-xs font-medium px-2 py-1 bg-neutral-800 text-neutral-300 rounded-md inline-block">{faction.status}</span>}
+        </div>
+        <p className="text-sm text-neutral-400 line-clamp-2 mb-6">{faction.description}</p>
+        <div className="text-xs text-neutral-500 flex items-center justify-between mt-auto pt-4 border-t border-neutral-800">
+          <span className="flex items-center gap-2">
+            <Users size={14}/> 
+            {faction.memberCount ? `${faction.memberCount} membres` : `${namedMembersCount} membres nommés`}
+          </span>
+          {faction.influence && <span className="font-bold text-orange-500">Inf: {faction.influence}/5</span>}
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 const LocationCard = ({ location }) => (
   <div className="h-full bg-neutral-900 rounded-2xl overflow-hidden border border-neutral-800 hover:border-emerald-500/50 transition-all group flex flex-col">
@@ -847,6 +854,7 @@ const GenericDetailView = ({ entity, type, universe, onEdit, onBack, onDelete })
            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-10 bg-neutral-950 p-6 rounded-2xl border border-neutral-800">
              {isFaction && (
                <>
+                 {entity.memberCount && <div><span className="text-[10px] text-neutral-500 font-bold uppercase tracking-wider block mb-1">Effectif Total</span><span className="text-base text-white font-medium">{entity.memberCount}</span></div>}
                  {entity.headquarters && <div><span className="text-[10px] text-neutral-500 font-bold uppercase tracking-wider block mb-1">Quartier Général</span><span className="text-base text-white font-medium">{entity.headquarters}</span></div>}
                  {entity.alignment && <div><span className="text-[10px] text-neutral-500 font-bold uppercase tracking-wider block mb-1">Alignement</span><span className="text-base text-white font-medium">{entity.alignment}</span></div>}
                </>
@@ -878,7 +886,7 @@ const GenericDetailView = ({ entity, type, universe, onEdit, onBack, onDelete })
 
            {isFaction && members.length > 0 && (
              <div className="pt-8 border-t border-neutral-800">
-               <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-500 mb-6 flex items-center gap-2"><Users size={18} className="text-orange-500"/> Membres affiliés ({members.length})</h3>
+               <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-500 mb-6 flex items-center gap-2"><Users size={18} className="text-orange-500"/> Personnages connus ({members.length})</h3>
                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                  {members.map(m => (
                    <div key={m.id} className="bg-neutral-950 p-3 rounded-xl border border-neutral-800 flex items-center gap-3 hover:border-neutral-600 transition-colors">
@@ -1089,7 +1097,7 @@ const CharacterEditor = ({ templates, universe, initialData, onSave, onCancel, i
                       {field.type === 'rank' && (
                         <div className="flex gap-2 bg-neutral-950 p-2 rounded-xl border border-neutral-800 overflow-x-auto">
                           {RANKS.map(r => (
-                            <button type="button" key={r} onClick={() => handleFieldChange(field.id, r)} className={`w-10 h-10 rounded-lg font-bold text-sm transition-all border-2 flex items-center justify-center ${val === r ? `rank-${r}` : 'border-transparent text-neutral-600 hover:bg-neutral-800'}`}>{r}</button>
+                            <button type="button" key={r} onClick={() => handleFieldChange(field.id, r)} className={`w-10 h-10 rounded-lg font-bold text-sm transition-all border-2 flex items-center justify-center ${val === r ? 'rank-' + r : 'border-transparent text-neutral-600 hover:bg-neutral-800'}`}>{r}</button>
                           ))}
                         </div>
                       )}
@@ -1268,6 +1276,8 @@ const GenericEditor = ({ type, initialData, universe, onSave, onCancel, isSideba
             <h3 className="text-sm font-bold uppercase tracking-widest text-neutral-500 mb-6 pb-2 border-b border-neutral-800">Détails Spécifiques</h3>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              
+              {/* --- FACTIONS --- */}
               {isFaction && (
                 <>
                   <div>
@@ -1277,6 +1287,10 @@ const GenericEditor = ({ type, initialData, universe, onSave, onCancel, isSideba
                         <button type="button" key={r} onClick={() => handleRatingChange('influence', r)} className={`w-12 h-3 rounded-full transition-all ${formData.influence >= r ? 'bg-orange-500 shadow-[0_0_10px_rgba(249,115,22,0.4)]' : 'bg-neutral-800 hover:bg-neutral-700'}`}></button>
                       ))}
                     </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-400 mb-1.5 uppercase">Effectif total (Population/Armée)</label>
+                    <input name="memberCount" value={formData.memberCount || ''} onChange={handleChange} className="form-input" placeholder="Ex: 10 000+, Inconnu, Des millions..." />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-neutral-400 mb-1.5 uppercase">Statut</label>
@@ -1292,20 +1306,21 @@ const GenericEditor = ({ type, initialData, universe, onSave, onCancel, isSideba
                     <label className="block text-xs font-semibold text-neutral-400 mb-1.5 uppercase">Quartier Général</label>
                     <input name="headquarters" value={formData.headquarters || ''} onChange={handleChange} className="form-input" placeholder="Ex: Cité de l'Aube" />
                   </div>
-                  <div>
+                  <div className="md:col-span-2">
                     <label className="block text-xs font-semibold text-neutral-400 mb-1.5 uppercase">Alignement</label>
                     <input name="alignment" value={formData.alignment || ''} onChange={handleChange} className="form-input" placeholder="Ex: Loyal Bon, Chaotique..." />
                   </div>
                 </>
               )}
 
+              {/* --- LIEUX --- */}
               {isLocation && (
                 <>
                   <div className="md:col-span-2">
                     <label className="block text-xs font-semibold text-neutral-400 mb-1.5 uppercase">Niveau de Danger</label>
                     <div className="flex gap-2 bg-neutral-950 p-2 rounded-xl border border-neutral-800 overflow-x-auto">
                       {['F', 'E', 'D', 'C', 'B', 'A', 'S'].map(r => (
-                        <button type="button" key={r} onClick={() => handleRatingChange('dangerLevel', r)} className={`w-10 h-10 rounded-lg font-bold text-sm transition-all border-2 flex items-center justify-center ${formData.dangerLevel === r ? `rank-${r}` : 'border-transparent text-neutral-600 hover:bg-neutral-800'}`}>{r}</button>
+                        <button type="button" key={r} onClick={() => handleRatingChange('dangerLevel', r)} className={`w-10 h-10 rounded-lg font-bold text-sm transition-all border-2 flex items-center justify-center ${formData.dangerLevel === r ? 'rank-' + r : 'border-transparent text-neutral-600 hover:bg-neutral-800'}`}>{r}</button>
                       ))}
                     </div>
                   </div>
@@ -1320,6 +1335,7 @@ const GenericEditor = ({ type, initialData, universe, onSave, onCancel, isSideba
                 </>
               )}
 
+              {/* --- CHRONOLOGIE --- */}
               {isEvent && (
                 <>
                   <div>
@@ -1341,13 +1357,14 @@ const GenericEditor = ({ type, initialData, universe, onSave, onCancel, isSideba
                 </>
               )}
 
+              {/* --- MAGIE / POUVOIRS --- */}
               {isPower && (
                 <>
                   <div className="md:col-span-2">
                     <label className="block text-xs font-semibold text-neutral-400 mb-1.5 uppercase">Rareté / Puissance</label>
                     <div className="flex gap-2 bg-neutral-950 p-2 rounded-xl border border-neutral-800 overflow-x-auto">
                       {['F', 'E', 'D', 'C', 'B', 'A', 'S'].map(r => (
-                        <button type="button" key={r} onClick={() => handleRatingChange('rarity', r)} className={`w-10 h-10 rounded-lg font-bold text-sm transition-all border-2 flex items-center justify-center ${formData.rarity === r ? `rank-${r}` : 'border-transparent text-neutral-600 hover:bg-neutral-800'}`}>{r}</button>
+                        <button type="button" key={r} onClick={() => handleRatingChange('rarity', r)} className={`w-10 h-10 rounded-lg font-bold text-sm transition-all border-2 flex items-center justify-center ${formData.rarity === r ? 'rank-' + r : 'border-transparent text-neutral-600 hover:bg-neutral-800'}`}>{r}</button>
                       ))}
                     </div>
                   </div>
@@ -1370,6 +1387,7 @@ const GenericEditor = ({ type, initialData, universe, onSave, onCancel, isSideba
           </div>
         )}
 
+        {/* DESCRIPTION & LONG TEXTS */}
         <div className="bg-neutral-900 rounded-3xl border border-neutral-800 p-8 space-y-6 shadow-lg">
           <h3 className="text-sm font-bold uppercase tracking-widest text-neutral-500 mb-6 pb-2 border-b border-neutral-800">Description & Lore</h3>
           
@@ -1392,6 +1410,7 @@ const GenericEditor = ({ type, initialData, universe, onSave, onCancel, isSideba
           )}
         </div>
 
+        {/* Sticky Footer */}
         <div className="fixed bottom-0 left-0 right-0 bg-neutral-900/90 backdrop-blur-md border-t border-neutral-800 p-4 flex justify-end z-40 transition-all duration-300" style={{ left: isSidebarOpen ? '16rem' : '5rem' }}>
            <div className="w-full max-w-4xl mx-auto flex justify-end gap-3 px-6">
             <button type="button" onClick={onCancel} className="px-6 py-2.5 rounded-xl text-neutral-400 hover:text-white font-medium transition-colors">Annuler</button>
